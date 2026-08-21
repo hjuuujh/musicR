@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 사운드 | 상황별 노래 추천 테스트</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Pretendard:wght@400;500;600;700&display=swap');
+    :root { --ink:#111; --muted:#666; --paper:#fff; --line:#d9d9d9; --accent:#111; --soft:#f3f3f3; }
+    * { box-sizing:border-box; } body { margin:0; min-height:100vh; background:#ededed; color:var(--ink); font-family:Pretendard,Arial,sans-serif; }
+    .wrap { width:min(720px,calc(100% - 32px)); margin:0 auto; padding:56px 0 40px; }
+    .card { background:var(--paper); border:1px solid #111; box-shadow:8px 8px 0 #111; border-radius:0; padding:clamp(25px,6vw,48px); }
+    .eyebrow { color:var(--accent); font-size:.75rem; letter-spacing:.16em; font-weight:700; } h1,h2 { font-family:'Gowun Dodum',sans-serif; margin:12px 0; } h1 { font-size:clamp(2rem,6vw,3.25rem); line-height:1.25; } h2 { font-size:clamp(1.65rem,5vw,2.35rem); line-height:1.35; } p { color:var(--muted); line-height:1.75; }
+    .start { margin-top:30px; border:1px solid #111; color:white; background:#111; border-radius:0; padding:16px 22px; font:600 1rem inherit; cursor:pointer; width:100%; transition:.2s; } .start:hover { transform:translate(-3px,-3px); box-shadow:4px 4px 0 #a8a8a8; }
+    #test,#result { display:none; } .meta { display:flex; justify-content:space-between; color:var(--muted); font-size:.9rem; margin-bottom:10px; } .bar { height:5px; background:#ddd; overflow:hidden; margin-bottom:20px; } .bar i { display:block; height:100%; width:0; background:#111; transition:.3s; }
+    .answers { display:grid; gap:11px; margin-top:28px; } .answer { width:100%; text-align:left; padding:16px 18px; background:white; border:1px solid var(--line); border-radius:0; color:var(--ink); font:500 1rem inherit; cursor:pointer; transition:.18s; } .answer:hover { border-color:#111; background:#111; color:white; transform:translateX(4px); }
+    .result-icons { display:flex; gap:10px; margin:20px 0 2px; } .result-icon { width:76px; padding:8px 4px 7px; text-align:center; border:1px solid #111; background:#fafafa; font-size:1.55rem; line-height:1.2; } .result-icon span { display:block; margin-top:4px; font-size:.64rem; letter-spacing:.08em; font-weight:700; }
+    .tag { display:inline-block; background:#111; color:white; padding:7px 11px; border-radius:0; font-size:.76rem; letter-spacing:.08em; font-weight:700; }.song { padding:20px; margin:25px 0 18px; background:#f3f3f3; border-left:4px solid #111; } .song strong { display:block; font-size:1.3rem; margin-bottom:5px; } iframe { width:100%; aspect-ratio:16/9; border:1px solid #111; border-radius:0; background:#111; } .video-link { display:block; width:100%; margin:16px 0 8px; padding:14px 18px; background:#111; border:1px solid #111; color:white!important; text-align:center; text-decoration:none; font-size:.92rem; font-weight:600; transition:.2s; } .video-link:hover { background:white; color:#111!important; transform:translate(-3px,-3px); box-shadow:4px 4px 0 #a8a8a8; } .back { border:0; background:none; color:#111; padding:0 0 14px; font:600 .86rem inherit; cursor:pointer; text-decoration:underline; text-underline-offset:4px; } .back:hover { color:#666; } .restart { width:100%; margin-top:12px; padding:14px 18px; border:1px solid #111; background:white; color:#111; font:600 .95rem inherit; cursor:pointer; transition:.2s; } .restart:hover { background:#111; color:white; transform:translate(-3px,-3px); box-shadow:4px 4px 0 #a8a8a8; } footer { text-align:center; color:#666; font-size:.77rem; padding:24px 4px 0; line-height:1.7; } footer a { color:inherit; } .hidden { display:none!important; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card" id="intro">
+      <span class="eyebrow">MOOD-BASED MUSIC TEST</span>
+      <h1>지금, 당신에게<br>필요한 한 곡은?</h1>
+      <p>오늘의 마음과 에너지를 여섯 가지 질문으로 골라 보세요.<br>지금의 당신에게 가장 가까운 사운드를 찾아드릴게요.</p>
+      <button class="start" onclick="startTest()">테스트 시작하기 →</button>
+    </section>
+    <section class="card" id="test" aria-live="polite">
+      <div class="meta"><span id="count">QUESTION 1 / 6</span><span>오늘의 플레이리스트</span></div><div class="bar"><i id="progress"></i></div>
+      <button class="back" onclick="goBack()" aria-label="이전으로">←</button><br>
+      <span class="eyebrow" id="theme">NOW PLAYING</span><h2 id="question"></h2><div class="answers" id="answers"></div>
+    </section>
+    <section class="card" id="result">
+      <button class="back" onclick="goBack()" aria-label="마지막 질문으로">←</button><br>
+      <span class="eyebrow">YOUR RESULT</span><h2 id="resultTitle"></h2>
+      <div class="result-icons" aria-label="현재 감정과 추천 행동"><div class="result-icon" id="emotionIcon"></div><div class="result-icon" id="actionIcon"></div></div>
+      <span class="tag" id="resultTag"></span><p id="resultText"></p>
+      <div class="song"><strong id="songTitle"></strong><span id="artist"></span></div>
+      <iframe id="video" title="공식 유튜브 뮤직비디오" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      <a class="video-link" id="source" target="_blank" rel="noopener">공식 YouTube 영상에서 보기 ↗</a>
+      <p id="reason"></p><button class="restart" onclick="restart()">↺ 처음부터 다시 하기</button>
+    </section>
+    <footer>영상 출처: 각 아티스트/레이블의 공식 YouTube 뮤직비디오 · 본 테스트는 재미를 위한 추천 도구입니다.</footer>
+  </main>
+  <script>
+    // 공식 영상 출처(확인일: 2026-08-21): HYBE LABELS, EDAM Entertainment, JYP Entertainment, STARSHIP
+    // 10개 유형이 전체 선택지에서 정확히 두 번씩 나오도록 균형 배치했습니다.
+    const questions = [
+      ['오늘 가장 가까운 장면은?', [['창밖을 보며 조용히 쉬고 싶다','healing'],['할 일을 끝내고 힘을 내고 싶다','energy'],['누군가와 추억을 떠올리고 있다','memory'],['새로운 시작을 앞두고 있다','brave']]],
+      ['지금 듣고 싶은 리듬은?', [['박수 치고 싶은 경쾌한 비트','bright'],['집중이 잘되는 담백한 리듬','focus'],['설렘이 묻어나는 부드러운 멜로디','love'],['어디론가 떠나고 싶은 리듬','freedom']]],
+      ['오늘의 에너지 잔량은?', [['나를 더 믿고 싶은 날','confidence'],['조용한 새벽 감성에 머물고 싶다','night'],['10%, 충전이 필요해','healing'],['100%, 당장 달리고 싶어','energy']]],
+      ['친구가 건넨다면 좋은 말은?', [['“그때 참 좋았지.”','memory'],['“너라면 할 수 있어.”','brave'],['“오늘은 그냥 신나게 놀자!”','bright'],['“천천히 하나씩 해 보자.”','focus']]],
+      ['지금 바라는 변화는?', [['설레는 마음을 느끼기','love'],['답답한 일상에서 벗어나기','freedom'],['나 자신을 칭찬하기','confidence'],['하루를 조용히 마무리하기','night']]]
+    ];
+    const results = {
+      healing:{title:'고요한 위로가 필요한 당신',tag:'CALM & HEALING',emotion:'😮‍💨<span>감정 · 쉼</span>',action:'🛋️<span>행동 · 쉬기</span>',text:'바쁜 마음의 볼륨을 조금 낮추고 싶은 순간이에요. 오늘만큼은 해결보다 휴식을 먼저 골라도 괜찮습니다.',song:'Love wins all',artist:'아이유 (IU)',video:'JleoAppaxi0',reason:'서정적인 멜로디와 단단하게 이어지는 목소리가 복잡했던 마음에 조용한 숨 쉴 틈을 만들어 줄 거예요.'},
+      energy:{title:'답답함을 날릴 에너지가 필요한 당신',tag:'RUN & RELEASE',emotion:'😤<span>감정 · 해방</span>',action:'🏃<span>행동 · 달리기</span>',text:'당신은 지금 멈추기보다 몸을 움직이며 기분을 바꾸고 싶은 상태예요. 리듬에 맞춰 오늘의 속도를 올려 보세요.',song:'Zombie',artist:'DAY6 (데이식스)',video:'k8gx-C7GCGU',reason:'힘든 감정을 숨기지 않는 밴드 사운드가 답답함을 함께 꺼내 주고, 후렴에서는 시원하게 터뜨려 줍니다.'},
+      memory:{title:'추억과 감정에 머무는 당신',tag:'DEEP & TENDER',emotion:'🥹<span>감정 · 그리움</span>',action:'🌙<span>행동 · 회상</span>',text:'오늘은 마음 한쪽의 이야기를 서두르지 않고 들여다보고 싶네요. 감정을 느끼는 일도 나를 돌보는 방법입니다.',song:'eight (에잇)',artist:'아이유 (IU) feat. SUGA',video:'TgOu00Mf3kI',reason:'지나간 시간에 대한 그리움을 담은 가사와 몽환적인 사운드가, 떠오르는 장면을 부드럽게 감싸 줄 거예요.'},
+      brave:{title:'새 출발의 용기가 필요한 당신',tag:'BRAVE & GROW',emotion:'🔥<span>감정 · 용기</span>',action:'🚀<span>행동 · 도전</span>',text:'아직 완벽하지 않아도 앞으로 가고 싶은 마음이 커요. 오늘의 작은 선택 하나가 새로운 장면의 시작이 될 수 있습니다.',song:'I AM',artist:'IVE (아이브)',video:'6ZUIwj3FgUY',reason:'높이 올라가는 멜로디와 자신감 있는 메시지가 “나답게 해 보자”는 마음에 선명한 추진력을 더해 줍니다.'},
+      bright:{title:'기분 전환이 필요한 당신',tag:'BRIGHT & PLAYFUL',emotion:'😄<span>감정 · 설렘</span>',action:'💃<span>행동 · 춤추기</span>',text:'당신은 가벼운 설렘과 좋은 에너지를 나누고 싶은 상태예요. 리듬 하나로 오늘의 공기를 바꿔 볼 시간입니다.',song:'Dynamite',artist:'BTS (방탄소년단)',video:'gdZLi9oWNZg',reason:'디스코 팝의 경쾌한 리듬과 밝은 분위기가 굳어 있던 기분을 자연스럽게 풀어 주고, 미소를 끌어낼 거예요.'},
+      focus:{title:'차분한 집중이 필요한 당신',tag:'FOCUS & FLOW',emotion:'🧠<span>감정 · 몰입</span>',action:'📝<span>행동 · 집중</span>',text:'생각은 많지만 해야 할 일도 분명한 날이에요. 복잡한 마음을 잠시 옆에 두고, 나만의 흐름에 들어가 보세요.',song:'Event Horizon (사건의 지평선)',artist:'윤하 (YOUNHA)',video:'BBdC1rl5sKY',reason:'시원하게 펼쳐지는 멜로디가 지치지 않게 페이스를 지켜 주며, 혼자만의 몰입 시간을 든든하게 채워 줍니다.'},
+      love:{title:'따뜻한 설렘을 느끼는 당신',tag:'LOVE & WARMTH',emotion:'💗<span>감정 · 두근거림</span>',action:'💌<span>행동 · 마음 전하기</span>',text:'누군가를 떠올리거나, 일상의 작은 다정함을 더 느끼고 싶은 날이에요. 오늘의 마음을 천천히 표현해 봐요.',song:'Ditto',artist:'NewJeans',video:'pSUydWEqKwE',reason:'부드러운 리듬과 포근한 분위기가 조용한 설렘을 건드려, 소중한 사람을 떠올리는 순간에 잘 어울립니다.'},
+      freedom:{title:'훌쩍 떠나고 싶은 당신',tag:'FREE & OPEN',emotion:'🌬️<span>감정 · 자유</span>',action:'🧳<span>행동 · 떠나기</span>',text:'반복되는 하루에서 잠시 벗어나 새로운 공기를 마시고 싶은 상태예요. 가까운 곳부터 가볍게 움직여 보세요.',song:'Permission to Dance',artist:'BTS (방탄소년단)',video:'CuklIb9d3fI',reason:'경쾌한 리듬과 함께 움직이자는 메시지가, 잠깐의 산책이나 새로운 계획을 시작할 가벼운 용기를 줍니다.'},
+      confidence:{title:'나를 믿고 싶은 당신',tag:'CONFIDENT & BOLD',emotion:'😎<span>감정 · 당당함</span>',action:'🪞<span>행동 · 나를 칭찬하기</span>',text:'당신 안에는 이미 충분한 가능성이 있어요. 오늘은 비교보다 나만의 속도와 매력을 믿어 주는 날로 만들어 보세요.',song:'How You Like That',artist:'BLACKPINK',video:'ioNng23DkIM',reason:'강렬한 비트와 단단한 에너지가 주저하던 마음을 깨우고, 나를 더 당당하게 바라보도록 도와줄 거예요.'},
+      night:{title:'새벽의 감성에 잠긴 당신',tag:'NIGHT & DREAM',emotion:'🌌<span>감정 · 몽상</span>',action:'🎧<span>행동 · 밤산책</span>',text:'하루가 조용해진 뒤에야 마음의 목소리가 또렷해지는 날이에요. 서두르지 말고 오늘의 생각을 흘려보내 보세요.',song:'밤편지 (Through the Night)',artist:'아이유 (IU)',video:'BzYnNdJhZQ',reason:'포근한 기타와 낮은 온도의 목소리가 깊어진 밤의 분위기를 해치지 않고, 생각을 다정하게 정리해 줍니다.'}
+    };
+    let index=0, scores={}, history=[];
+    function startTest(){ document.getElementById('intro').style.display='none'; document.getElementById('test').style.display='block'; render(); }
+    function render(){ const q=questions[index]; document.getElementById('count').textContent=`QUESTION ${index+1} / ${questions.length}`; document.getElementById('progress').style.width=`${(index/questions.length)*100}%`; document.getElementById('question').textContent=q[0]; document.getElementById('answers').innerHTML=q[1].map(([text,type])=>`<button class="answer" onclick="choose('${type}')">${text}</button>`).join(''); }
+    function choose(type){ scores[type]=(scores[type]||0)+1; history.push(type); index++; if(index<questions.length) render(); else showResult(); }
+    function showResult(){ const top=Math.max(...Object.values(scores)); const tied=Object.keys(results).filter(type=>(scores[type]||0)===top); const type=tied[Math.floor(Math.random()*tied.length)]; const r=results[type]; document.getElementById('test').style.display='none'; document.getElementById('result').style.display='block'; document.getElementById('resultTitle').textContent=r.title; document.getElementById('resultTag').textContent=r.tag; document.getElementById('emotionIcon').innerHTML=r.emotion; document.getElementById('actionIcon').innerHTML=r.action; document.getElementById('resultText').textContent=r.text; document.getElementById('songTitle').textContent=r.song; document.getElementById('artist').textContent=r.artist; document.getElementById('reason').textContent=r.reason; document.getElementById('video').src=`https://www.youtube-nocookie.com/embed/${r.video}?rel=0`; const source=document.getElementById('source'); source.href=`https://www.youtube.com/watch?v=${r.video}`; }
+    function goBack(){ if(index===0){ document.getElementById('test').style.display='none'; document.getElementById('intro').style.display='block'; return; } const last=history.pop(); scores[last]--; index--; document.getElementById('result').style.display='none'; document.getElementById('test').style.display='block'; document.getElementById('video').src=''; render(); }
+    function restart(){ index=0; scores={}; history=[]; document.getElementById('result').style.display='none'; document.getElementById('intro').style.display='block'; document.getElementById('video').src=''; }
+  </script>
+</body>
+</html>
